@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import Login from './components/register/Login'
 import Register from './components/register/Register'
-import Dashboard from './components/dashboard/Dashboard'
+import Dashboard, { type FocusedProject } from './components/dashboard/Dashboard'
+import AprilAssistant from './components/assistant/AprilAssistant'
 import { getAccessToken } from './services/auth/authTokenService'
 import logoImage from './assets/agile-bot-logo.png'
 import teamIllustration from './assets/agile-team-illustration.png'
@@ -12,6 +13,7 @@ type AuthMode = 'register' | 'login'
 function App() {
   const [mode, setMode] = useState<AuthMode>('register')
   const [route, setRoute] = useState(() => window.location.pathname)
+  const [focusedProject, setFocusedProject] = useState<FocusedProject>(null)
 
   useEffect(() => {
     const syncRoute = () => setRoute(window.location.pathname)
@@ -25,7 +27,7 @@ function App() {
   }
 
   if (route.startsWith('/dashboard') && getAccessToken()) {
-    return <Dashboard pathname={route} onNavigate={navigate} onLogout={() => navigate('/')} />
+    return (<><Dashboard pathname={route} onNavigate={navigate} onLogout={() => { sessionStorage.removeItem('april_chat_v1'); navigate('/') }} onProjectFocusChange={setFocusedProject} /><AprilAssistant project={focusedProject} /></>)
   }
 
   const openDashboard = () => {

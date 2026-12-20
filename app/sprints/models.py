@@ -1,5 +1,5 @@
 from app.core.database import Base
-from sqlalchemy import ForeignKey,Column,String,Text,Date,func,DateTime
+from sqlalchemy import ForeignKey,Column,String,Text,Date,func,DateTime,UniqueConstraint
 from sqlalchemy.types import UUID
 from uuid import uuid4
 
@@ -13,9 +13,10 @@ class SprintItems(Base):
 
 class Sprints(Base):
     __tablename__='sprints'
+    __table_args__=(UniqueConstraint('project_id','name',name='uq_sprints_project_name'),)
     id=Column(UUID(as_uuid=True),primary_key=True,default=uuid4)
     project_id=Column(UUID(as_uuid=True),ForeignKey('projects.id',ondelete="CASCADE"),default=uuid4,nullable=False)
-    name=Column(String(225),nullable=False,unique=True)
+    name=Column(String(225),nullable=False)
     goal=Column(Text,nullable=False)
     start_date=Column(Date,nullable=False)
     end_date=Column(Date,nullable=False)

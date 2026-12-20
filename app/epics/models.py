@@ -1,14 +1,15 @@
 from app.core.database import Base
-from sqlalchemy import (Column,Text,String,ForeignKey,func,DateTime,Integer,DECIMAL,Date)
+from sqlalchemy import (Column,Text,String,ForeignKey,func,DateTime,Integer,DECIMAL,Date,UniqueConstraint)
 from sqlalchemy.types import UUID
 from uuid import uuid4
 
 
 class Epics(Base):
     __tablename__='epics'
+    __table_args__=(UniqueConstraint('project_id','title',name='uq_epics_project_title'),)
     id=Column(UUID(as_uuid=True),primary_key=True,default=uuid4)
     project_id=Column(UUID(as_uuid=True),ForeignKey('projects.id',ondelete="CASCADE"),default=uuid4,nullable=False)
-    title=Column(String(225),nullable=False,unique=True)
+    title=Column(String(225),nullable=False)
     description=Column(Text,nullable=False)
     status=Column(String(20),nullable=False)
     priority=Column(String(20),nullable=False)
@@ -19,9 +20,10 @@ class Epics(Base):
 
 class UserStories(Base):
     __tablename__='user_stories'
+    __table_args__=(UniqueConstraint('epic_id','title',name='uq_user_stories_epic_title'),)
     id=Column(UUID(as_uuid=True),primary_key=True,default=uuid4)
     epic_id=Column(UUID(as_uuid=True),ForeignKey('epics.id',ondelete="CASCADE"),nullable=False)
-    title=Column(String(225),nullable=False,unique=True)
+    title=Column(String(225),nullable=False)
     description=Column(Text,nullable=False)
     acceptance_criteria=Column(Text,nullable=False)
     priority=Column(String(20),nullable=False)
@@ -33,10 +35,11 @@ class UserStories(Base):
 
 class Tasks(Base):
     __tablename__='tasks'
+    __table_args__=(UniqueConstraint('project_id','title',name='uq_tasks_project_title'),)
     id=Column(UUID(as_uuid=True),primary_key=True,default=uuid4)
     user_story_id=Column(UUID(as_uuid=True),ForeignKey('user_stories.id',ondelete="CASCADE"),default=uuid4,nullable=False)
     project_id=Column(UUID(as_uuid=True),ForeignKey('projects.id',ondelete="CASCADE"),default=uuid4,nullable=False)
-    title=Column(String(225),nullable=False,unique=True)
+    title=Column(String(225),nullable=False)
     description=Column(Text,nullable=False)
     priority=Column(String(20),nullable=False)
     status=Column(String(20),nullable=False)

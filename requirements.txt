@@ -1,12 +1,30 @@
+# Web API
+fastapi>=0.141.1
+uvicorn>=0.52.4
+python-multipart>=0.0.32
+pydantic[email]>=2.13.5
+
+# Auth
+pyjwt>=2.14.0
+pwdlib>=0.3.1
 argon2-cffi>=25.1.0
 bcrypt>=5.0.0
-dotenv>=0.9.9
-fastapi>=0.141.1
-psycopg2-binary>=2.9.12
-pwdlib>=0.3.1
-pydantic[email]>=2.13.5
-pyjwt>=2.14.0
-python-multipart>=0.0.32
+
+# Database + migrations
 sqlalchemy>=2.0.52
-uvicorn>=0.52.4
-psycopg
+psycopg2-binary>=2.9.12
+alembic>=1.20.1
+
+# Background jobs (embedding sync)
+celery>=5.6.3
+redis>=8.1.0
+
+# AI: vector store + Gemini
+chromadb>=1.5.9
+google-genai>=2.28.0
+
+# Config
+python-dotenv>=1.2.3
+
+# Development / testing only (FastAPI TestClient)
+# httpx>=0.28.1

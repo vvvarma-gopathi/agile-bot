@@ -55,7 +55,7 @@ async def get_task_sprint(sprint_id,payload=Depends(validate_user),db=Depends(ge
 
 @epic_router.delete('/task/delete/{task_id}',response_model=MessageResponse,status_code=status.HTTP_200_OK)
 async def deletetask_byid(task_id:str,payload=Depends(validate_project_manager_admin),db=Depends(get_db)):
-    return delete_task(task_id,payload,db)
+    return await delete_task(task_id,payload,db)
 
 @epic_router.get('/add/task/assign',response_model=MessageResponse,status_code=status.HTTP_200_OK)
 async def add_assign_task(assign_details:AssignTaskUser,payload=Depends(validate_user),db=Depends(get_db)):

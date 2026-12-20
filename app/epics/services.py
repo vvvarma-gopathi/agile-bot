@@ -5,6 +5,7 @@ from uuid import UUID
 from app.sprints.models import Sprints,SprintItems
 from app.auth.models import Users
 from sqlalchemy import delete, select, update
+from app.workers.tasks import queue_embedding_sync,queue_embedding_delete
 
 def create_epic_helper(epic:dict)->Epics:
     return Epics(**epic)
@@ -26,6 +27,7 @@ async def create_epic(epic_details:CreateEpic,payload,db):
     db.flush()
     db.commit()
     db.refresh(epic_record)
+    queue_embedding_sync('epic',epic_record.id)
     return MessageResponse(message='epic created successfully..')
 
 async def update_epic(epic_id:str,epic_details:UpdateEpic,payload,db):
@@ -35,12 +37,13 @@ async def update_epic(epic_id:str,epic_details:UpdateEpic,payload,db):
     updates=epic_details.model_dump(exclude_unset=True,exclude_none=True)
     if not updates:
         return MessageResponse(message='No epic fields provided to update..')
-    if 'title' in updates and db.scalar(select(Epics).where(Epics.title==updates['title'],Epics.id!=epic_id)):
+    if 'title' in updates and db.scalar(select(Epics).where(Epics.title==updates['title'],Epics.project_id==epic_record.project_id,Epics.id!=epic_id)):
         return MessageResponse(message=f'Epic with title "{updates["title"]}" already exists')
     for field,value in updates.items():
         setattr(epic_record,field,value)
     db.commit()
     db.refresh(epic_record)
+    queue_embedding_sync('epic',epic_record.id)
     return MessageResponse(message='epic updated successfully.')
 
 async def delete_epic(epic_id:str,payload,db):
@@ -49,6 +52,7 @@ async def delete_epic(epic_id:str,payload,db):
         return MessageResponse(message='No epic found to delete..')
     db.delete(epic_record)
     db.commit()
+    queue_embedding_delete('epic',epic_id)
     return MessageResponse(message=f'Epic deleted successfully with id {epic_id}')
 
 async def getall_epics(project_id:str,payload,db):
@@ -68,7 +72,7 @@ async def searchby_epic_id(epic_title:str,payload,db):
     return epic_record
 
 async def create_task(task_details:CreateTask,payload,db):
-    if db.scalar(select(Tasks).where(Tasks.title==task_details.title)):
+    if db.scalar(select(Tasks).where(Tasks.title==task_details.title,Tasks.project_id==task_details.project_id)):
         return MessageResponse(message=f'Task with title "{task_details.title}" already exists in tasks change the title to insert another task')
     task_data=task_details.model_dump()
     task_data['created_by']=payload['id']
@@ -77,6 +81,7 @@ async def create_task(task_details:CreateTask,payload,db):
     db.flush()
     db.commit()
     db.refresh(task_record)
+    queue_embedding_sync('task',task_record.id)
     return task_record
 
 async def update_task(task_id:str,task_details:UpdateTask,payload,db):
@@ -94,18 +99,20 @@ async def update_task(task_id:str,task_details:UpdateTask,payload,db):
                     setattr(task_record,field,value)
                 db.commit()
                 db.refresh(task_record)
+                queue_embedding_sync('task',task_record.id)
                 return MessageResponse(message='updated task state successfully')
             else:
                 return MessageResponse(message='only a assigny can change task state')
     else:
         if payload['role_id']!=1 and payload['role_id']!=3:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,detail='only a project manager or admin can update tasks..')
-        if 'title' in updates and db.scalar(select(Tasks).where(Tasks.title==updates['title'],Tasks.id!=task_id)):
+        if 'title' in updates and db.scalar(select(Tasks).where(Tasks.title==updates['title'],Tasks.project_id==task_record.project_id,Tasks.id!=task_id)):
             return MessageResponse(message=f'Task with title "{updates["title"]}" already exists in tasks')
         for field,value in updates.items():
             setattr(task_record,field,value)
         db.commit()
         db.refresh(task_record)
+        queue_embedding_sync('task',task_record.id)
         return MessageResponse(message='updated successfully..')
 
 async def display_task(search_id:str,payload,db):
@@ -161,10 +168,11 @@ async def delete_task(task_id:str,payload,db):
         return MessageResponse(message='No Task found to delete..')
     db.execute(delete(Tasks).where(Tasks.id==task_id).execution_options(synchronize_session='fetch'))
     db.commit()
+    queue_embedding_delete('task',task_id)
     return MessageResponse(message=f'Task deleted successfully with id {task_id}')
 
 async def create_userstory(story_details:CreateStory,payload,db):
-    if db.scalar(select(UserStories).where(UserStories.title==story_details.title)):
+    if db.scalar(select(UserStories).where(UserStories.title==story_details.title,UserStories.epic_id==story_details.epic_id)):
         raise HTTPException(status_code=status.HTTP_302_FOUND,detail=f'user story with title "{story_details.title}" already exist.')
     user_stories=story_details.model_dump()
     user_stories['created_by']=payload['id']
@@ -173,6 +181,7 @@ async def create_userstory(story_details:CreateStory,payload,db):
     db.flush()
     db.commit()
     db.refresh(story_record)
+    queue_embedding_sync('story',story_record.id)
     return story_record
 
 async def getall_userstories(epic_id:str,payload,db):
@@ -188,12 +197,13 @@ async def update_userstory(story_id:str,story_details:UpdateStory,payload,db):
     updates=story_details.model_dump(exclude_unset=True,exclude_none=True)
     if not updates:
         return MessageResponse(message='No user story fields provided to update..')
-    if 'title' in updates and db.scalar(select(UserStories).where(UserStories.title==updates['title'],UserStories.id!=story_id)):
+    if 'title' in updates and db.scalar(select(UserStories).where(UserStories.title==updates['title'],UserStories.epic_id==story_record.epic_id,UserStories.id!=story_id)):
         return MessageResponse(message=f'User story with title "{updates["title"]}" already exists')
     for field,value in updates.items():
         setattr(story_record,field,value)
     db.commit()
     db.refresh(story_record)
+    queue_embedding_sync('story',story_record.id)
     return story_record
 
 async def delete_userstory(story_id:str,payload,db):
@@ -202,6 +212,7 @@ async def delete_userstory(story_id:str,payload,db):
         return MessageResponse(message='No user story found to delete..')
     db.delete(story_record)
     db.commit()
+    queue_embedding_delete('story',story_id)
     return MessageResponse(message=f'User story deleted successfully with id {story_id}')
 
 async def get_userstory_by_search(search_id,payload,db):

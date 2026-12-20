@@ -65,7 +65,6 @@ def create_access_token(data:dict):
         settings.JWT_SecretKey,
         algorithm=settings.JWT_Hashing_Algorithm
     )
-    print(token,type(token))
     return token
 
 

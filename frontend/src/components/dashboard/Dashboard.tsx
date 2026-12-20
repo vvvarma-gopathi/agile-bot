@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { clearAccessToken } from '../../services/auth/authTokenService'
+import NotificationBell from '../notifications/NotificationBell'
+import { DATA_CHANGED_EVENT } from '../../services/assistant/planService'
 import { createProject, deleteProject, getDashboardData, getProjectsByName, getProjectsByStatus, refreshDashboardData, updateProject, type CreateProjectPayload, type DashboardData, type DashboardProject, type UpdateProjectPayload } from '../../services/dashboard/dashboardService'
 import { createEpic, createUserStory, deleteEpic, deleteUserStory, getEpics, getTasks, getUserStories, updateEpic, updateUserStory, type CreateUserStoryPayload, type Epic, type EpicPayload, type Task, type UpdateUserStoryPayload, type UserStory } from '../../services/epics/epicService'
 import { createSprint, deleteSprint, getSprintTasks, getSprints, updateSprint, updateTaskStatus, type Sprint, type SprintPayload, type SprintTask, type TaskStatus } from '../../services/sprints/sprintService'
@@ -136,7 +138,8 @@ function CommentAttachmentPanel({ taskId, comment, mode, onClose, onCreated }: C
   );
 }
 
-type DashboardProps = { pathname: string; onNavigate: (path: string) => void; onLogout: () => void }
+export type FocusedProject = { id: string; name: string } | null
+type DashboardProps = { pathname: string; onNavigate: (path: string) => void; onLogout: () => void; onProjectFocusChange?: (project: FocusedProject) => void }
 
 const menuItems = [
   ['⌂', 'Dashboard', '/dashboard'],
@@ -1336,7 +1339,7 @@ function SprintSection({ projectId, canManage }: SprintSectionProps) {
   );
 }
 
-function Dashboard({ pathname, onNavigate, onLogout }: DashboardProps) {
+function Dashboard({ pathname, onNavigate, onLogout, onProjectFocusChange }: DashboardProps) {
   const [data, setData] = useState<DashboardData | null>(null);
   const activeView =
     pathname === "/dashboard/projects"
@@ -1365,7 +1368,21 @@ function Dashboard({ pathname, onNavigate, onLogout }: DashboardProps) {
   >(null);
   const [showCreateProject, setShowCreateProject] = useState(false);
   const [error, setError] = useState("");
+  // tell the AI assistant which project the user is looking at (opened project wins over the selector)
+  const focusId = openedProjectId !== null ? String(openedProjectId) : selectedProject !== "all" ? selectedProject : "";
+  const focusName = data?.projects.find((project) => String(project.id) === focusId)?.name ?? "";
+  useEffect(() => {
+    onProjectFocusChange?.(focusId && focusName ? { id: focusId, name: focusName } : null);
+  }, [focusId, focusName, onProjectFocusChange]);
   const [currentTime, setCurrentTime] = useState(() => new Date());
+
+  // bumped when an AI plan creates/undoes work so lists reload without a page refresh
+  const [dataVersion, setDataVersion] = useState(0);
+  useEffect(() => {
+    const onChanged = () => setDataVersion((version) => version + 1);
+    window.addEventListener(DATA_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, onChanged);
+  }, []);
 
   useEffect(() => {
     getDashboardData()
@@ -1377,7 +1394,7 @@ function Dashboard({ pathname, onNavigate, onLogout }: DashboardProps) {
             : "Unable to load dashboard data.",
         );
       });
-  }, []);
+  }, [dataVersion]);
 
   const refreshProjects = async () => {
     const refreshedData = await refreshDashboardData();
@@ -1591,13 +1608,7 @@ function Dashboard({ pathname, onNavigate, onLogout }: DashboardProps) {
             <p>Here's an overview of your projects and team's progress.</p>
           </div>
           <div className="header-actions">
-            <button
-              className="notification-button"
-              type="button"
-              aria-label="Notifications"
-            >
-              ♧<b>3</b>
-            </button>
+            <NotificationBell />
             <div className="profile">
               <span>{profile ? profileInitials(profile.userName) : "U"}</span>
               <div>
@@ -1669,7 +1680,7 @@ function Dashboard({ pathname, onNavigate, onLogout }: DashboardProps) {
               </div>
             </section>
           ) : (
-            <SprintSection projectId={selectedProject} canManage={canManageProjects} />
+            <SprintSection key={`s${dataVersion}`} projectId={selectedProject} canManage={canManageProjects} />
           )
         ) : activeView === "epics" ? (
           selectedProject === "all" ? (
@@ -1681,6 +1692,7 @@ function Dashboard({ pathname, onNavigate, onLogout }: DashboardProps) {
             </section>
           ) : (
             <EpicSection
+              key={`e${dataVersion}`}
               projectId={selectedProject}
               canManage={canManageProjects}
             />

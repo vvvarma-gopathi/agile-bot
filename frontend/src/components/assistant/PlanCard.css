@@ -1,0 +1,23 @@
+.plan-card { margin-top: 6px; padding: 10px 12px; border: 1px solid #ddd9ff; border-radius: 12px; background: #fff; font-size: 12.5px; color: #25315a; }
+.plan-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.plan-card-head strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-chip { flex: none; padding: 2px 9px; border-radius: 99px; background: #eceaff; color: #4942b9; font-size: 11px; font-weight: 700; }
+.status-created .plan-chip { background: #dff7ee; color: #17795a; }
+.status-rejected .plan-chip, .status-failed .plan-chip { background: #ffe8e8; color: #b02a2a; }
+.status-undone .plan-chip { background: #eef0f6; color: #687494; }
+.status-pending_approval .plan-chip { background: #fff2d9; color: #9a6200; }
+.plan-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 2px; color: #687494; }
+.plan-stats b { color: #101643; }
+.plan-note { margin: 6px 0 0; color: #687494; font-size: 12px; }
+.plan-error { color: #b02a2a; }
+.plan-toggle { margin-top: 6px; padding: 0; border: 0; background: none; color: #5140f5; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.plan-details { margin-top: 6px; max-height: 220px; overflow-y: auto; padding-right: 4px; }
+.plan-sprints, .plan-epic ul { margin: 0 0 6px; padding-left: 16px; }
+.plan-epic h5 { margin: 6px 0 2px; font-size: 12.5px; color: #101643; }
+.plan-details small { color: #7480a1; }
+.plan-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.plan-actions button { padding: 7px 14px; border: 1px solid #d8deed; border-radius: 9px; background: #fff; color: #425079; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.plan-actions button.primary { border-color: transparent; background: linear-gradient(95deg, #5140f5, #594af8); color: #fff; }
+.plan-actions button.danger { color: #b02a2a; border-color: #f3c7c7; }
+.plan-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.plan-reject-note { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 8px 10px; border: 1px solid #d8deed; border-radius: 9px; font: inherit; font-size: 12.5px; }

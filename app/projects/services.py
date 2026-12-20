@@ -6,7 +6,7 @@ from sqlalchemy import delete, func, select, update
 from app.epics.models import Tasks,Epics
 from app.sprints.models import Sprints
 from app.auth.models import Users
-from app.workers.tasks import create_project_embeddings
+from app.workers.tasks import queue_embedding_sync,queue_embedding_delete
 
 
 def work_details_helper(work_details:dict)->WorkResponse:
@@ -42,7 +42,7 @@ async def create_project(project_details:CreateProject,payload,db):
     db.add(project_member)
     db.commit()
     project_data['owner']=payload['user_name']
-    task=create_project_embeddings.delay(str(project_record.id),project_record.name,project_record.description,project_record.owner_id)
+    queue_embedding_sync('project',project_record.id)
     return MessageResponse(message='Project created successfully..')
 
 #accessing all projects only by the project manager where the projects is owned by him
@@ -70,6 +70,7 @@ async def delete_project(project_id:UUID,payload,db):
     if record:
         db.execute(delete(Projects).where(Projects.id==project_id).execution_options(synchronize_session="fetch"))
         db.commit()
+        queue_embedding_delete('project',project_id)
         return {"message":"deleted successfully"}
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail='No such project to delete.')
 
@@ -80,7 +81,7 @@ async def updateproject(project_id:UUID,updatedetails:UpdateProject,payload,db):
         update_data={k:v for k,v in updatedetails.model_dump().items() if v is not None}
         db.execute(update(Projects).where(Projects.id==project_id).values(**update_data).execution_options(synchronize_session='fetch'))
         db.commit()
-        print(update_data)
+        queue_embedding_sync('project',project_id)
         return {"message":"Project info updated successfully."}
 
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail=f'No such project exist with id={project_id}')

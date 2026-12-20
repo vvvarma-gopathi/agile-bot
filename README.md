@@ -611,3 +611,12 @@ The broader objective is to create a system that is not merely a CRUD applicatio
 This project is currently developed for educational and project-development purposes.
 
 License information can be added when the project is released publicly.
+
+## Database migrations (Alembic)
+```
+alembic upgrade head          # apply all migrations
+alembic revision --autogenerate -m "describe change"   # after editing models
+alembic check                 # fails if models and database differ
+```
+- Existing database that predates Alembic: `alembic stamp 0001_baseline` once, then `alembic upgrade head`.
+- Brand-new database: start the API once (`create_all` builds the current schema), then `alembic stamp head`.

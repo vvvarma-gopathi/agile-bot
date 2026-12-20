@@ -7,6 +7,9 @@ from app.projects.routes import project_router
 from app.epics.routes import epic_router
 from app.sprints.routes import sprint_router
 from app.attachments.routes import attachment_router
+from app.agent.routes import assistant_router
+from app.notifications.routes import notification_router
+import app.agent.models, app.notifications.models  # noqa: F401  (register tables)
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 import redis
@@ -60,3 +63,5 @@ app.include_router(project_router)
 app.include_router(epic_router)
 app.include_router(sprint_router)
 app.include_router(attachment_router)
+app.include_router(assistant_router)
+app.include_router(notification_router)

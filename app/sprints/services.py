@@ -3,6 +3,7 @@ from uuid import UUID, uuid4
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from app.projects.models import Projects
+from app.workers.tasks import queue_embedding_sync, queue_embedding_delete
 from app.epics.models import Tasks
 from app.sprints.models import SprintItems, Sprints
 from app.sprints.schemas import (
@@ -41,7 +42,7 @@ async def _get_sprint(id,db):
 async def create_sprint(sprint_details: CreateSprint, payload, db):
 	_require_project_manager(payload, sprint_details.project_id, db)
 
-	existing_sprint = db.scalar(select(Sprints).where(Sprints.name == sprint_details.name))
+	existing_sprint = db.scalar(select(Sprints).where(Sprints.name == sprint_details.name, Sprints.project_id == sprint_details.project_id))
 	if existing_sprint:
 		raise HTTPException(
 			status_code=status.HTTP_409_CONFLICT,
@@ -55,6 +56,7 @@ async def create_sprint(sprint_details: CreateSprint, payload, db):
 	db.add(sprint)
 	db.commit()
 	db.refresh(sprint)
+	queue_embedding_sync('sprint', sprint.id)
 	return MessageResponse(message='sprint successfully created...')
 
 #get sprint by id
@@ -86,6 +88,7 @@ async def update_sprint(sprint_id: UUID, sprint_details: UpdateSprint, payload, 
 	if 'name' in update_data:
 		duplicate = db.scalar(select(Sprints).where(
 			Sprints.name == update_data['name'],
+			Sprints.project_id == sprint.project_id,
 			Sprints.id != sprint_id,
 		))
 		if duplicate:
@@ -98,6 +101,7 @@ async def update_sprint(sprint_id: UUID, sprint_details: UpdateSprint, payload, 
 		setattr(sprint, field, value)
 	db.commit()
 	db.refresh(sprint)
+	queue_embedding_sync('sprint', sprint.id)
 	return MessageResponse(message='Sprint updated successfully..')
 
 #delete sprint function
@@ -112,6 +116,7 @@ async def delete_sprint(sprint_id: UUID, payload, db):
 	_require_project_manager(payload, sprint.project_id, db)
 	db.delete(sprint)
 	db.commit()
+	queue_embedding_delete('sprint', sprint_id)
 	return MessageResponse(message='Sprint deleted successfully')
 
 
