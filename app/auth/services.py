@@ -37,11 +37,11 @@ def create_user(user:UserCreate,db):
     user_by_user_name=db.scalar(select(Users).where(Users.user_name==user.user_name))
     user_by_number=db.scalar(select(Users).where(Users.phone_number==user.phone_number))
     if user_result:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail="User with this email or phone number already exists")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail="An account with this email already exists")
     if user_by_user_name:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail="User with user name already exists")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail="This username is already taken")
     if user_by_number:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail="User with phone number already exists")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail="An account with this phone number already exists")
     else:
         user_details = user.model_dump()
         user_details['hashed_password'] = hash_password(user_details['hashed_password'])
@@ -57,7 +57,7 @@ def authenticate_user(user:UserLogin,db):
     if user_result and verify_password(user.hashed_password,user_result.hashed_password):
         jwt_token=create_access_token({'id':user_result.id,'user_name':user_result.user_name,'role_id':user_result.role_id})
         return {'access_token':jwt_token,'token_type':'bearer'}
-    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,detail='Invalid User Credentials')
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail='Invalid User Credentials')
 
 def profile(payload:dict,db):
     user_result=db.scalar(select(Users).where(Users.id==payload['id']))

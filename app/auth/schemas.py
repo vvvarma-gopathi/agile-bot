@@ -1,4 +1,4 @@
-from pydantic import BaseModel,EmailStr,Field
+from pydantic import BaseModel,EmailStr,Field,ConfigDict
 from uuid import UUID
 from typing import Optional
 
@@ -11,6 +11,8 @@ class UserCreate(BaseModel):
     role_id:int=Field(...,gt=0,lt=5)
 
 class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id:UUID
     user_name:str
     name:str
@@ -19,9 +21,6 @@ class UserResponse(BaseModel):
     role_id:int
     is_active:Optional[bool]=True
     is_deleted:Optional[bool]=False
-
-    class Config:
-        orm_mode=True
 
 class UserLogin(BaseModel):
     email:EmailStr=Field(max_length=225,min_length=10)

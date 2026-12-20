@@ -8,6 +8,10 @@ from app.epics.routes import epic_router
 from app.sprints.routes import sprint_router
 from app.attachments.routes import attachment_router
 from fastapi.middleware.cors import CORSMiddleware
+from app.core.config import settings
+import redis
+from app.core.llm import get_gemini_client
+from sqlalchemy.exc import OperationalError
 
 
 
@@ -17,20 +21,28 @@ def health_check():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db=get_db()
-    Base.metadata.create_all(bind=engine)
+    client=get_gemini_client()
+    app.state.gemini=client
+    app.state.redis=redis.Redis(host=settings.REDIS_URL,port=settings.REDIS_PORT)
+    try:
+        Base.metadata.create_all(bind=engine)
+    except OperationalError as exc:
+        print(f"WARNING: Database unavailable; server will start without database access: {exc.orig}")
     yield
     print("Server Disconnected successfully")
+    db.close()
+    client.close()
 
 app = FastAPI(version="1.0.0",title="Agile Bot",description="This is a FastAPI application for Agile Bot",lifespan=lifespan)
 
 origins = [
-    "http://localhost:5173",
-    "https://agilebotclient.netlify.app"
+    "http://localhost:5173/",
+    "http://localhost:5174"
 ]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=["http://localhost:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

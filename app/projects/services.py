@@ -6,6 +6,7 @@ from sqlalchemy import delete, func, select, update
 from app.epics.models import Tasks,Epics
 from app.sprints.models import Sprints
 from app.auth.models import Users
+from app.workers.tasks import create_project_embeddings
 
 
 def work_details_helper(work_details:dict)->WorkResponse:
@@ -29,6 +30,9 @@ def add_member_helper(details:dict)->Project_members:
 
 #Creating the project only by the current logedin user and role is project manager
 async def create_project(project_details:CreateProject,payload,db):
+    project=db.query(Projects).filter(Projects.name==project_details.name).first()
+    if project:
+        return MessageResponse(message=f"project with name {project_details.name} is already exists!")
     project_data = project_details.model_dump()
     project_data['owner_id']=payload['id']
     project_record = helper_function(project_data)
@@ -38,6 +42,7 @@ async def create_project(project_details:CreateProject,payload,db):
     db.add(project_member)
     db.commit()
     project_data['owner']=payload['user_name']
+    task=create_project_embeddings.delay(str(project_record.id),project_record.name,project_record.description,project_record.owner_id)
     return MessageResponse(message='Project created successfully..')
 
 #accessing all projects only by the project manager where the projects is owned by him
