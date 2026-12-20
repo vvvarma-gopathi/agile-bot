@@ -1,9 +1,12 @@
 const ACCESS_TOKEN_COOKIE = 'agile_bot_access_token'
-const ACCESS_TOKEN_MAX_AGE = 60 * 60
+// The JWT itself expires after 1 hour (its `exp` claim decides when to refresh). The cookie outlives it
+// (same 7 days as the refresh token) so a returning user can be silently re-authenticated.
+const ACCESS_TOKEN_MAX_AGE = 7 * 24 * 60 * 60
 
 export type LoginResponse = {
   access_token: string
   token_type: string
+  expires_in?: number
 }
 
 export function saveAccessToken(token: string) {
@@ -17,6 +20,19 @@ export function getAccessToken() {
     .find((cookie) => cookie.startsWith(`${ACCESS_TOKEN_COOKIE}=`))
 
   return tokenCookie ? decodeURIComponent(tokenCookie.split('=').slice(1).join('=')) : null
+}
+
+/** Seconds until the access token's `exp` (negative if already expired, 0 if unreadable). */
+export function getAccessTokenSecondsLeft() {
+  const payload = getAccessToken()?.split('.')[1]
+  if (!payload) return 0
+  try {
+    const normalized = payload.replace(/-/g, '+').replace(/_/g, '/')
+    const claims = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='))) as { exp?: number }
+    return typeof claims.exp === 'number' ? claims.exp - Date.now() / 1000 : 0
+  } catch {
+    return 0
+  }
 }
 
 export function getAccessTokenUserId() {

@@ -6,6 +6,8 @@ from pwdlib.hashers.argon2 import Argon2Hasher
 from pwdlib.hashers.bcrypt import BcryptHasher
 from app.auth.dependencies import create_access_token
 from sqlalchemy import select
+from app.auth.tokens import issue_refresh_token,purge_expired,set_refresh_cookie
+from app.core.config import settings
 
 
 
@@ -52,17 +54,22 @@ def create_user(user:UserCreate,db):
         db.refresh(user_instance)
         return MessageResponse(message="user registered successfully..")
 
-def authenticate_user(user:UserLogin,db):
+def authenticate_user(user:UserLogin,db,response=None,user_agent=None):
     user_result = db.scalar(select(Users).where(Users.email==user.email))
     if user_result and verify_password(user.hashed_password,user_result.hashed_password):
+        if not user_result.is_active or user_result.is_deleted:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail='This account is not active')
         jwt_token=create_access_token({'id':user_result.id,'user_name':user_result.user_name,'role_id':user_result.role_id})
-        return {'access_token':jwt_token,'token_type':'bearer'}
+        raw_refresh,_=issue_refresh_token(db,user_result.id,user_agent=user_agent)   # new session family
+        purge_expired(db)
+        db.commit()
+        if response is not None:
+            set_refresh_cookie(response,raw_refresh)
+        return {'access_token':jwt_token,'token_type':'bearer','expires_in':settings.ACCESS_TOKEN_MINUTES*60}
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail='Invalid User Credentials')
 
 def profile(payload:dict,db):
     user_result=db.scalar(select(Users).where(Users.id==payload['id']))
-    print(payload['id'])
-    print(user_result,type(user_result))
     return user_result
 
 async def profile_dash(payload,db):

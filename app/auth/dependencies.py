@@ -44,7 +44,7 @@ def get_current_user(token:str=Depends(auth_bearer))->dict:
             settings.JWT_SecretKey,
             algorithms=[settings.JWT_Hashing_Algorithm]
         )
-        if not payload:
+        if not payload or payload.get('type','access')!='access':
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,detail='Invaid Token')
         else:
             return payload
@@ -53,12 +53,14 @@ def get_current_user(token:str=Depends(auth_bearer))->dict:
 
 #function for creating JWT token
 def create_access_token(data:dict):
-    expire=datetime.now(timezone.utc)+timedelta(minutes=30)
+    now=datetime.now(timezone.utc)
     payload={
         'id':str(data['id']),
         'user_name':data['user_name'],
         'role_id':data['role_id'],
-        'exp':expire
+        'type':'access',
+        'iat':now,
+        'exp':now+timedelta(minutes=settings.ACCESS_TOKEN_MINUTES)
     }
     token=jwt.encode(
         payload,

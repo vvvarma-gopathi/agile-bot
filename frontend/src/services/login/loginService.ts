@@ -18,6 +18,7 @@ export async function loginUser(payload: LoginPayload) {
   const response = await fetch(`${API_BASE_URL}/auth/login`, {
     method: 'POST',
     body: formData,
+    credentials: 'include', // lets the browser store the HttpOnly refresh-token cookie
   })
 
   const responseData: Partial<LoginResponse> & { message?: string } = await response.json().catch(() => ({}))

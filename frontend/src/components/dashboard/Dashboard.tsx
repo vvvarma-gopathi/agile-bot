@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { clearAccessToken } from '../../services/auth/authTokenService'
+import { logoutSession } from '../../services/auth/sessionService'
 import NotificationBell from '../notifications/NotificationBell'
 import { DATA_CHANGED_EVENT } from '../../services/assistant/planService'
 import { createProject, deleteProject, getDashboardData, getProjectsByName, getProjectsByStatus, refreshDashboardData, updateProject, type CreateProjectPayload, type DashboardData, type DashboardProject, type UpdateProjectPayload } from '../../services/dashboard/dashboardService'
@@ -1512,8 +1512,7 @@ function Dashboard({ pathname, onNavigate, onLogout, onProjectFocusChange }: Das
   );
 
   const logout = () => {
-    clearAccessToken();
-    onLogout();
+    void logoutSession().finally(onLogout);  // revokes the refresh token server-side, then clears the local token
   };
 
   const closeProject = () => setOpenedProjectId(null);

@@ -32,6 +32,7 @@ class MessageResponse(BaseModel):
 class TokenResponse(BaseModel):
     access_token:str
     token_type:str
+    expires_in:int=Field(...,description='access token lifetime in seconds')
 
 class ProfileResponse(BaseModel):
     user_name:str
