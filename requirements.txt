@@ -28,3 +28,6 @@ python-dotenv>=1.2.3
 
 # Development / testing only (FastAPI TestClient)
 # httpx>=0.28.1
+
+psycopg2
+psycopg2-binary
