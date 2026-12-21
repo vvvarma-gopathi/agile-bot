@@ -2047,7 +2047,7 @@ function Dashboard({ pathname, onNavigate, onLogout, onProjectFocusChange }: Das
                           {project.status}
                         </span>
                       </td>
-                      <td>{project.updatedOn}</td>
+                      <td>{formatProjectDate(project.updatedOn)}</td>
                       <td>
                         <button
                           className="more-button"

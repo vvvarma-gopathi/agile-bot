@@ -1,0 +1,62 @@
+/* Layout safety rules, loaded after App.css.
+   Goals: nothing overflows its container, nothing overlaps, long text wraps or truncates, and the page never
+   scrolls sideways at any width from 320px up. */
+
+/* ---- flex/grid children may shrink below their content width (the usual cause of overflow) ---- */
+.dashboard-page, .dashboard-content, .dashboard-sidebar { min-width: 0; }
+.dashboard-sidebar { overflow: hidden; }
+.dashboard-content > * { min-width: 0; max-width: 100%; }
+
+/* ---- sidebar project picker: a long project name must not push the page wider ---- */
+.project-picker { min-width: 0; }
+.project-picker select, .panel-heading select { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.panel-heading select { width: auto; max-width: 180px; }
+
+/* ---- header ---- */
+.dashboard-header { flex-wrap: wrap; gap: 10px 16px; }
+.dashboard-header > div:first-child { flex: 1 1 220px; min-width: 0; }
+.dashboard-header h1, .dashboard-header p { overflow-wrap: anywhere; }
+.header-actions { flex: 0 1 auto; margin-left: auto; min-width: 0; }
+.profile { min-width: 0; }
+.profile > div { min-width: 0; }
+.profile strong, .profile small { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- the date line used to be absolutely positioned and sat on top of page headings and buttons ---- */
+@media (min-width: 851px) {
+  .date-note { position: static; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 2px 12px; margin: 6px 1px 0; text-align: right; }
+  .date-note span { margin-top: 0; }
+  .stat-grid { margin-top: 20px; }
+}
+
+/* ---- page headings with an action button: wrap instead of colliding ---- */
+.projects-page-heading, .epics-page-heading, [class$="-page-heading"] { flex-wrap: wrap; gap: 10px 16px; }
+.projects-page-heading > div, .epics-page-heading > div, [class$="-page-heading"] > div { min-width: 0; flex: 1 1 200px; }
+.projects-page-heading h2, .epics-page-heading h2, [class$="-page-heading"] h2 { overflow-wrap: anywhere; }
+
+/* ---- cards: long unbroken titles wrap inside the card ---- */
+.project-card h3, .epic-card h3, .sprint-card h3, .member-card strong, .user-story-row strong, .task-card strong,
+.project-card p, .epic-card p, .sprint-card p { overflow-wrap: anywhere; min-width: 0; }
+.project-card, .epic-card, .sprint-card, .member-card, .task-card { min-width: 0; }
+
+/* ---- progress table: scroll sideways inside its panel instead of squeezing the columns together ---- */
+.project-table-wrap { max-width: 100%; }
+.project-table-wrap table { min-width: 760px; width: 100%; }
+.project-table-wrap th, .project-table-wrap td { white-space: nowrap; padding-right: 12px; }
+.project-table-wrap td:first-child, .project-table-wrap th:first-child { white-space: normal; min-width: 240px; }
+
+/* ---- notification panel: on phones it is a sheet pinned to the screen, not an offset dropdown ---- */
+@media (max-width: 560px) {
+  .bell-panel { position: fixed; top: 12px; left: 12px; right: 12px; width: auto; max-height: calc(100vh - 24px); }
+  .panel-heading { flex-wrap: wrap; }
+  .panel-heading select { max-width: 100%; }
+}
+
+/* ---- April widget never exceeds the viewport ---- */
+.april-root { max-width: calc(100vw - 24px); }
+.april-panel { max-width: 100%; }
+
+/* ---- tiny screens ---- */
+@media (max-width: 360px) {
+  .dashboard-content { padding-left: 10px; padding-right: 10px; }
+  .auth-card input, .auth-card select { font-size: 13px; }
+}

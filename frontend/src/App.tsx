@@ -7,6 +7,7 @@ import { getAccessToken } from './services/auth/authTokenService'
 import logoImage from './assets/agile-bot-logo.png'
 import teamIllustration from './assets/agile-team-illustration.png'
 import './App.css'
+import './responsive.css'
 
 type AuthMode = 'register' | 'login'
 
